@@ -60,7 +60,7 @@ func setUpWorkspacesForTests() {
             child.unbindFromParent()
         }
     }
-    for child in macosMinimizedWindowsContainer.children {
+    for child in macosMinimizedWindowsContainer.children + macosPopupWindowsContainer.children {
         child.unbindFromParent()
     }
     check(Workspace.get(byName: "setUpWorkspacesForTests").focusWorkspace())
