@@ -6,6 +6,8 @@ import Common
 final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
     let name: String
     nonisolated private let nameLogicalSegments: StringLogicalSegments
+    /// true if there are tombstones, or if they have just come back to life. See: layoutTiles
+    var preserveProportions: Bool = false
 
     @MainActor private init(_ name: String) {
         self.name = name

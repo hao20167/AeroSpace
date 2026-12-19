@@ -129,6 +129,10 @@ extension TreeNode {
 }
 
 extension TilingContainer {
+    var hasTombstonesRecursive: Bool {
+        children.contains { !$0.tilingTreeNodeCasesOrDie().isInhabited || ($0 as? TilingContainer)?.hasTombstonesRecursive == true }
+    }
+
     func inhabitedSiblingIndex(of ownIndex: Int, in direction: CardinalDirection) -> Int? {
         let candidates = direction.isPositive
             ? stride(from: ownIndex + 1, to: children.count, by: 1)

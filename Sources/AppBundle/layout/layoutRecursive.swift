@@ -25,7 +25,10 @@ extension TreeNode {
             case .workspace(let workspace):
                 lastAppliedLayoutPhysicalRect = physicalRect
                 lastAppliedLayoutVirtualRect = virtual
+                let hasTombstones = workspace.rootTilingContainer.hasTombstonesRecursive
+                workspace.preserveProportions = workspace.preserveProportions || hasTombstones
                 try await workspace.rootTilingContainer.layoutRecursive(point, width: width, height: height, virtual: virtual, context)
+                workspace.preserveProportions = hasTombstones
                 try await workspace.floatingWindowsContainer.layoutRecursive(point, width: width, height: height, virtual: virtual, context)
             case .floatingWindowsContainer(let container):
                 let windows = container.children.filterIsInstance(of: Window.self)
@@ -119,6 +122,13 @@ extension TilingContainer {
         var virtualPoint = virtual.topLeftCorner
 
         let inhabitedChildren = inhabitedChildren
+
+        let totalWeight = CGFloat(inhabitedChildren.sumOfDouble { $0.getWeight(orientation) })
+        if context.workspace.preserveProportions && totalWeight > 0 && inhabitedChildren.allSatisfy({ $0.getWeight(orientation) > 0 }) {
+            for child in children { // Scale tombstones as well
+                child.setWeight(orientation, child.getWeight(orientation) * (orientation == .h ? width : height) / totalWeight)
+            }
+        }
 
         guard let delta = ((orientation == .h ? width : height) - CGFloat(inhabitedChildren.sumOfDouble { $0.getWeight(orientation) }))
             .div(inhabitedChildren.count) else { return }
