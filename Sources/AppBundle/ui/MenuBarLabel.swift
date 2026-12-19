@@ -25,10 +25,8 @@ struct MenuBarLabel: View {
 
     var body: some View {
         if #available(macOS 14, *) { // https://github.com/nikitabobko/AeroSpace/issues/1122
-            let renderer = ImageRenderer(content: menuBarContent)
-            switch renderer.cgImage {
-                // Using scale: 1 results in a blurry image for unknown reasons
-                case let cgImage?: Image(cgImage, scale: 2, label: Text(viewModel.trayText))
+            switch menuBarImage {
+                case let image?: Image(nsImage: image)
 
                 // In case image can't be rendered fallback to plain text
                 case nil: Text(viewModel.trayText)
@@ -36,6 +34,23 @@ struct MenuBarLabel: View {
         } else { // #macos13 and lower
             Text(viewModel.trayText)
         }
+    }
+
+    /// menuBarContent is twice as big as the menu bar item.
+    /// Draw it separately for every kind of connected displays, because downscaled text is blurry on non-Retina displays
+    private var menuBarImage: NSImage? {
+        let renderer = ImageRenderer(content: menuBarContent)
+        let image = NSImage()
+        for displayScale in NSScreen.screens.map(\.backingScaleFactor).toSet() {
+            renderer.scale = displayScale / 2
+            guard let cgImage = renderer.cgImage else { return nil }
+            let representation = NSBitmapImageRep(cgImage: cgImage)
+            representation.size = NSSize(width: CGFloat(cgImage.width) / displayScale, height: CGFloat(cgImage.height) / displayScale)
+            image.addRepresentation(representation)
+            image.size = representation.size
+        }
+        image.accessibilityDescription = viewModel.trayText
+        return image.representations.isEmpty ? nil : image
     }
 
     var menuBarContent: some View {
