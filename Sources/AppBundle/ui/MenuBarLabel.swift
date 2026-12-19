@@ -70,12 +70,16 @@ struct MenuBarLabel: View {
                 case .squares: squares
                 case .i3:
                     squares
-                    let workspaces = viewModel.workspaces.filter { !$0.isEffectivelyEmpty && !$0.isVisible }
-                    if !workspaces.isEmpty {
-                        otherWorkspaces(with: workspaces)
+                    if !invisibleWorkspaces.isEmpty {
+                        otherWorkspaces(with: invisibleWorkspaces)
                     }
                 case .i3Ordered:
-                    modeView
+                    let modeItem = viewModel.trayItems.first { $0.type == .mode }
+                    if let modeItem {
+                        itemView(for: modeItem)
+                        modeSeparator(with: .monospaced)
+                    }
+                    let orderedWorkspaces = viewModel.workspaces.filter { !$0.isEffectivelyEmpty || $0.isVisible }
                     ForEach(orderedWorkspaces, id: \.name) { item in
                         let trayItem = TrayItem(
                             type: .workspace,
@@ -86,11 +90,7 @@ struct MenuBarLabel: View {
                         itemView(for: trayItem)
                             .opacity(item.isVisible ? 1 : 0.5)
                     }
-                case .minimal:
-                    modeView
-                    HStack(spacing: 2) {
-                        ForEach(orderedWorkspaces, id: \.name) { minimalItemView(for: $0) }
-                    }
+                case .compact: compact
             }
         }
     }
@@ -101,29 +101,63 @@ struct MenuBarLabel: View {
             .foregroundStyle(finalColor)
     }
 
-    private var orderedWorkspaces: [WorkspaceViewModel] {
-        viewModel.workspaces.filter { !$0.isEffectivelyEmpty || $0.isVisible }
+    private var invisibleWorkspaces: [WorkspaceViewModel] {
+        viewModel.workspaces.filter { !$0.isEffectivelyEmpty && !$0.isVisible }
     }
 
-    @ViewBuilder
-    private var modeView: some View {
-        if let modeItem = viewModel.trayItems.first(where: { $0.type == .mode }) {
-            itemView(for: modeItem)
-            modeSeparator(with: .monospaced)
+    /// Visible workspaces are badges. Other workspaces are small letters in two rows
+    private var compact: some View {
+        HStack(spacing: 8) {
+            ForEach(viewModel.trayItems, id: \.id) { compactBadge(for: $0) }
+            if !invisibleWorkspaces.isEmpty {
+                let columns = (invisibleWorkspaces.count + 1) / 2
+                Grid(horizontalSpacing: 6, verticalSpacing: 0) {
+                    compactRow(invisibleWorkspaces.prefix(columns))
+                    if invisibleWorkspaces.count > columns {
+                        compactRow(invisibleWorkspaces.dropFirst(columns))
+                    }
+                }
+                .foregroundStyle(finalColor.opacity(0.75))
+            }
         }
     }
 
-    /// Looks like regular menu bar text. Only the focused workspace has a background
-    private func minimalItemView(for item: WorkspaceViewModel) -> some View {
-        Text(item.hasFullscreenWindows ? "[\(item.name)]" : item.name)
-            .font(.system(.largeTitle, weight: item.isFocused ? .semibold : .medium))
-            .foregroundStyle(finalColor.opacity(item.isVisible ? 1 : 0.55))
-            .padding(.horizontal, 9)
-            .frame(minWidth: 38, minHeight: 36, maxHeight: 36)
-            .background {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(finalColor.opacity(item.isFocused ? 0.18 : 0))
+    private func compactRow(_ workspaces: ArraySlice<WorkspaceViewModel>) -> some View {
+        GridRow {
+            ForEach(workspaces, id: \.name) { item in
+                Text(item.hasFullscreenWindows ? "[\(item.name)]" : item.name)
+                    .font(.system(size: 16))
+                    .fixedSize()
+                    .frame(height: 18)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func compactBadge(for item: TrayItem) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        let text = Text(item.hasFullscreenWindows ? "[\(item.name)]" : item.name)
+            .font(.system(size: 22, weight: .bold))
+            .fixedSize()
+            .padding(.bottom, 1) // Center capital letters
+            .padding(.horizontal, 6)
+            .frame(minWidth: 32, minHeight: 28, maxHeight: 28)
+        switch item.type {
+            case .mode:
+                text.overlay { shape.strokeBorder(lineWidth: 2) }
+                    .foregroundStyle(finalColor)
+            case .workspace where item.name.containsEmoji(): // Emoji is not readable when it's cut out of the background
+                text.foregroundStyle(finalColor)
+                    .opacity(item.isActive ? 1 : 0.5)
+            case .workspace:
+                ZStack {
+                    text.background { shape }
+                    text.blendMode(.destinationOut)
+                }
+                .compositingGroup()
+                .foregroundStyle(finalColor)
+                .opacity(item.isActive ? 1 : 0.5)
+        }
     }
 
     private var squares: some View {
