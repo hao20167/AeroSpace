@@ -37,6 +37,24 @@ struct FindTabBarTest {
         #expect(try tabCount(dialog) == .res(nil))
     }
 
+    @Test func testCloseButtonsOfBackgroundTabs() throws {
+        func tab(_ id: String, isSelected: Bool) -> Json {
+            let closeButton: Json = .dict([kAXRoleAttribute: .string(kAXButtonRole), kAXIdentifierAttribute: .string(id)])
+            var dict: [String: Json] = [kAXChildrenAttribute: .array([.dict([kAXRoleAttribute: .string(kAXImageRole)]), closeButton])]
+            if isSelected { dict[kAXValueAttribute] = .bool(true) }
+            return .dict(dict)
+        }
+        func closeButtons(_ tabs: [Json]) throws -> [String?] {
+            let tabBar: Json = .dict([kAXRoleAttribute: .string(kAXTabGroupRole), kAXTabsAttribute: .array(tabs)])
+            return try closeButtonsOfBackgroundTabs(of: window(subrole: kAXStandardWindowSubrole, children: [tabBar]), RunLoopJob(.cancellable))
+                .map { $0.getIndividual(Ax.identifierAttr).valueOrNil() }
+        }
+        assertEquals(try closeButtons([tab("1", isSelected: false), tab("2", isSelected: true), tab("3", isSelected: false)]), ["1", "3"])
+        assertEquals(try closeButtons([tab("1", isSelected: true)]), [])
+        // Tabs inside the window (for example, NSTabView in settings) don't have close buttons
+        assertEquals(try closeButtons([.dict([:]), .dict([:])]), [])
+    }
+
     private func window(subrole: String, children: [Json]) -> [String: Json] {
         [kAXSubroleAttribute: .string(subrole), kAXChildrenAttribute: .array(children)]
     }

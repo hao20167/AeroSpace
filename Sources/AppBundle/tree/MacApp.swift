@@ -126,6 +126,9 @@ final class MacApp: AbstractApp {
         nativeTabs.forgetWindow(nativeWindowId)
         _ = withWindowAsync(windowId, .cancellable) { [windows] window, job in
             guard let closeButton = window.getIndividual(Ax.closeButtonAttr).valueOrNil() else { return }
+            for tabCloseButton in experimentalNativeTabs ? try closeButtonsOfBackgroundTabs(of: window, job) : [] {
+                AXUIElementPerformAction(tabCloseButton.cast, kAXPressAction as CFString)
+            }
             if AXUIElementPerformAction(closeButton.cast, kAXPressAction as CFString) == .success {
                 windows.threadGuarded.removeValue(forKey: nativeWindowId)
             }
@@ -624,6 +627,15 @@ func findTabBar(of window: any AxUiElementMock, _ job: RunLoopJob) throws -> Res
         if let tabs, tabs.count >= 2 { return .res((child, tabs.count)) }
     }
     return .res(nil)
+}
+
+/// The close button of the window closes only the frontmost native tab. Other tabs must be closed separately
+func closeButtonsOfBackgroundTabs(of window: any AxUiElementMock, _ job: RunLoopJob) throws -> [any AxUiElementMock] {
+    guard case .res(let (tabBar, _)?) = try findTabBar(of: window, job) else { return [] }
+    let tabs = tabBar.getIndividual(Ax.tabsAttr).valueOrNil() ?? []
+    return tabs.filter { $0.getIndividual(Ax.isTabSelectedAttr).valueOrNil() != true }.compactMap { tab in
+        tab.getIndividual(Ax.childrenAttr).valueOrNil()?.first { $0.getIndividual(Ax.roleAttr).valueOrNil() == kAXButtonRole }
+    }
 }
 
 extension [UInt32: AxWindow] {

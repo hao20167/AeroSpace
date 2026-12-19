@@ -264,6 +264,10 @@ enum Ax {
         key: kAXTabsAttribute,
         getter: { ($0 as? [AnyObject])?.map(castToAxUiElementMock) ?? [] },
     )
+    static let isTabSelectedAttr = ReadableAttrImpl<Bool>(
+        key: kAXValueAttribute,
+        getter: { $0 as? Bool },
+    )
     static let identifierAttr = ReadableAttrImpl<String>(
         key: kAXIdentifierAttribute,
         getter: { $0 as? String },
