@@ -23,7 +23,11 @@ extension WorkspacesContainer {
     @MainActor func bindWorkspace(_ workspace: Workspace) -> Bool {
         guard let parent = parent as? Monitor else { return false }
         if !isValidAssignment(workspace: workspace, point: parent.info.rect.topLeftCorner) { return false }
-        workspace.bind(to: self, adaptiveWeight: 1, index: INDEX_BIND_LAST)
+        if workspace.parent === self {
+            workspace.markAsMostRecentChild() // The same as bind, but cheaper. Unbinding captures a stacktrace
+        } else {
+            workspace.bind(to: self, adaptiveWeight: 1, index: INDEX_BIND_LAST)
+        }
         return true
     }
 }
