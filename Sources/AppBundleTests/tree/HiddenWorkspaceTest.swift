@@ -158,6 +158,29 @@ struct HiddenWorkspaceTest {
         assertEquals(await backAndForth(), "y")
     }
 
+    @Test func testBackAndForth_hiddenWorkspaceGivesMonitorBack() async {
+        let secondary = setUpSecondaryMonitorForTests()
+        config.workspaceToMonitorForceAssignment = ["a": [.main], "b": [.secondary]]
+        config.onFocusedMonitorChanged = .empty
+        func run(_ command: String) async -> [String] {
+            await parseCommand(command).cmdOrDie.run(.defaultEnv, .emptyStdin)
+            await refreshModel_nonCancellable()
+            return [mainMonitorInfo.visibleWorkspace.name, secondary.visibleWorkspace.name, globalFocus.workspace.name]
+        }
+        let toggle = "summon-workspace --fail-if-noop hidden || workspace-back-and-forth"
+        assertEquals(await run("workspace b"), ["a", "b", "b"])
+        assertEquals(await run("workspace a"), ["a", "b", "a"])
+        assertEquals(await run(toggle), ["hidden", "b", "hidden"])
+        assertEquals(await run("focus-monitor secondary"), ["hidden", "b", "b"])
+        assertEquals(await run("focus-monitor main"), ["hidden", "b", "hidden"])
+        assertEquals(await run(toggle), ["a", "b", "a"])
+
+        assertEquals(await run(toggle), ["hidden", "b", "hidden"])
+        assertEquals(await run("focus-monitor secondary"), ["hidden", "b", "b"])
+        assertEquals(await run(toggle), ["a", "hidden", "hidden"])
+        assertEquals(await run(toggle), ["a", "b", "b"])
+    }
+
     @Test func testStubWorkspaceIsNeverHidden() {
         assertTrue(hidden.focusWorkspace())
         assertTrue(user.focusWorkspace())
