@@ -466,7 +466,8 @@ For example, windows that are opened and closed by scripts, UI tests, or AI agen
 hidden-workspaces = ['hidden']
 
 [mode.main.binding]
-    alt-q = 'workspace hidden'
+    # Show or hide the workspace on the focused monitor
+    alt-q = 'summon-workspace --fail-if-noop hidden || workspace-back-and-forth'
 ----
 
 Hidden workspaces differ from regular workspaces in the following ways:
@@ -478,7 +479,8 @@ When you move a window to a regular workspace, it's tiled again, unless it was f
 The focus is returned to the previously focused window.
 It also means that you can't switch to the hidden workspace with `cmd + tab`
 * If all windows of the app are on the hidden workspace then new windows of the app appear on the same workspace, no matter what workspace is focused
-* `workspace next|prev` and `workspace-back-and-forth` commands skip hidden workspaces
+* `workspace next|prev` and `workspace-back-and-forth` commands skip hidden workspaces.
+When the hidden workspace is focused, `workspace-back-and-forth` returns to the workspace that was visible on the same monitor before
 * The menu bar doesn't show hidden workspaces
 
 As usual, when the hidden workspace is focused, windows of newly launched apps appear on it.

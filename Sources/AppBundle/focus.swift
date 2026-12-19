@@ -119,7 +119,8 @@ extension Workspace {
 /// The same as prevFocusedWorkspace, but a visit to a hidden workspace doesn't count
 @MainActor var workspaceBackAndForthTarget: Workspace? {
     let name: String? = switch true {
-        case globalFocus.workspace.isHidden: nonHiddenWorkspacesHistory.last
+        // The workspace that the hidden workspace has replaced on its monitor
+        case globalFocus.workspace.isHidden: getStubWorkspace(for: globalFocus.workspace.workspaceMonitorInfo).name
         case prevFocusedWorkspace?.isHidden == true: nonHiddenWorkspacesHistory.beforeLast
         default: _prevFocusedWorkspaceName
     }
