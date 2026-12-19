@@ -18,7 +18,7 @@ struct FrozenContainer: Sendable {
             switch $0.nodeCases {
                 case .window(let w): .window(FrozenWindow(w))
                 case .tilingContainer(let c):
-                    if c.isActualMacosFullscreenPlaceholder, let owner = c.macosFullscreenPlaceholderOwner {
+                    if let owner = c.macosFullscreenPlaceholderOwner, c.isActiveMacosFullscreenPlaceholder {
                         .window(FrozenWindow(id: owner.windowId, weight: getWeightOrNil(c) ?? 1))
                     } else {
                         .container(FrozenContainer(c))

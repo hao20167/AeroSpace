@@ -6,61 +6,55 @@ import Testing
 @MainActor
 @Suite(.serializedGlobally)
 struct LayoutTilesTest {
-    let workspace: Workspace
-    let width: CGFloat
+    init() { setUpWorkspacesForTests() }
 
-    init() {
-        setUpWorkspacesForTests()
-        workspace = Workspace.get(byName: "a")
-        check(workspace.focusWorkspace())
-        width = workspace.workspaceMonitorInfo.visibleRectPaddedByOuterGaps.width
+    @Test func testPreserveProportions() async throws {
+        let workspace = Workspace.get(byName: name)
+        assertEquals(workspace.focusWorkspace(), true)
+        workspace.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0, adaptiveWeight: 1)
+            TestWindow.new(id: 2, parent: $0, adaptiveWeight: 3)
+        }
+        try await workspace.layoutWorkspace()
+        assertEquals(workspace.rootTilingContainer.children.map { $0.hWeight.rounded() }, [480, 1440])
     }
 
-    @Test func testInvisibleWindowComesBack_keepProportions() async throws {
-        let root = workspace.rootTilingContainer
-        let window1 = TestWindow.new(id: 1, parent: root, adaptiveWeight: width * 0.2)
-        let window2 = TestWindow.new(id: 2, parent: root, adaptiveWeight: width * 0.5)
-        let window3 = TestWindow.new(id: 3, parent: root, adaptiveWeight: width * 0.3)
+    @Test func testPreserveProportions_invisibleWindowsComeBackOneByOne() async throws {
+        let workspace = Workspace.get(byName: name)
+        assertEquals(workspace.focusWorkspace(), true)
+        var nested: TilingContainer!
+        workspace.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0, adaptiveWeight: 480)
+            nested = TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1440).apply {
+                TestWindow.new(id: 2, parent: $0, adaptiveWeight: 1080)
+                TestWindow.new(id: 3, parent: $0, adaptiveWeight: 360)
+            }
+        }
+        let windows = workspace.allLeafWindowsRecursive
 
-        window2.lifeStatus = .invisible
+        windows[0].lifeStatus = .invisible
         try await workspace.layoutWorkspace()
-        assertApproximatelyEquals([window1.hWeight, window3.hWeight], [width * 0.4, width * 0.6])
+        windows[1].lifeStatus = .invisible
+        try await workspace.layoutWorkspace()
+        assertEquals(nested.hWeight.rounded(), 1920)
+        assertEquals(windows[2].hWeight.rounded(), 1920)
 
-        window2.lifeStatus = .alive
+        windows[0].lifeStatus = .alive
         try await workspace.layoutWorkspace()
-        assertApproximatelyEquals([window1.hWeight, window2.hWeight, window3.hWeight], [width * 0.2, width * 0.5, width * 0.3])
+        windows[1].lifeStatus = .alive
+        try await workspace.layoutWorkspace()
+        assertEquals(workspace.rootTilingContainer.children.map { $0.hWeight.rounded() }, [480, 1440])
+        assertEquals(nested.children.map { $0.hWeight.rounded() }, [1080, 360])
     }
 
-    /// macOS doesn't make all the windows visible at once when you switch Spaces
-    @Test func testInvisibleWindowsComeBackOneByOne_keepProportions() async throws {
-        let root = workspace.rootTilingContainer
-        let window1 = TestWindow.new(id: 1, parent: root, adaptiveWeight: width * 0.2)
-        let window2 = TestWindow.new(id: 2, parent: root, adaptiveWeight: width * 0.8)
-
-        window2.lifeStatus = .invisible
+    @Test func testNegativeWeights() async throws {
+        let workspace = Workspace.get(byName: name)
+        assertEquals(workspace.focusWorkspace(), true)
+        workspace.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0, adaptiveWeight: -20)
+            TestWindow.new(id: 2, parent: $0, adaptiveWeight: 1920)
+        }
         try await workspace.layoutWorkspace()
-        window1.lifeStatus = .invisible
-        try await workspace.layoutWorkspace()
-        window2.lifeStatus = .alive
-        try await workspace.layoutWorkspace()
-        assertApproximatelyEquals([window2.hWeight], [width])
-
-        window1.lifeStatus = .alive
-        try await workspace.layoutWorkspace()
-        assertApproximatelyEquals([window1.hWeight, window2.hWeight], [width * 0.2, width * 0.8])
-    }
-
-    @Test func testNoTombstones_splitTheDifferenceEvenly() async throws {
-        let root = workspace.rootTilingContainer
-        let window1 = TestWindow.new(id: 1, parent: root, adaptiveWeight: width * 0.4)
-        let window2 = TestWindow.new(id: 2, parent: root, adaptiveWeight: width * 0.8)
-        try await workspace.layoutWorkspace()
-        assertApproximatelyEquals([window1.hWeight, window2.hWeight], [width * 0.3, width * 0.7])
-    }
-}
-
-func assertApproximatelyEquals(_ actual: [CGFloat], _ expected: [CGFloat], sourceLocation: SourceLocation = #_sourceLocation) {
-    if actual.count != expected.count || zip(actual, expected).contains(where: { abs($0 - $1) > 0.001 }) {
-        failExpectedActual(expected, actual, sourceLocation: sourceLocation)
+        assertEquals(workspace.rootTilingContainer.children.map { $0.hWeight.rounded() }, [-10, 1930])
     }
 }

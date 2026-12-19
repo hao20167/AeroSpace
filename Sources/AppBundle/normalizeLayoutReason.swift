@@ -59,7 +59,7 @@ import Common
     _ cm: CancellationMode,
 ) async throws {
     window.layoutReason = .standard
-    if window.returnToMacosFullscreenPlaceholder(in: workspace) { return }
+    if window.bindInPlaceOfMacosFullscreenPlaceholder(workspace) { return }
     var relayoutResult: ResOrTimeout<Void> = .res(())
     switch prevParentKind {
         case .floatingWindowsContainer:

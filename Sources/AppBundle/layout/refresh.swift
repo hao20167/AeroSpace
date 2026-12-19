@@ -47,7 +47,7 @@ func runHeavyCompleteRefreshSession(
             updateTrayText()
             SecureInputPanel.shared.refresh()
             try await normalizeLayoutReason()
-            normalizeContainers() // lifeStatus of windows might have changed since refreshModel_nonCancellable
+            normalizeContainers() // normalizeLayoutReason might have attached and detached windows
             if shouldLayoutWorkspaces { try await layoutWorkspaces() }
         }
     }
