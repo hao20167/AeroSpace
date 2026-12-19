@@ -60,12 +60,7 @@ struct MenuBarLabel: View {
                         otherWorkspaces(with: workspaces)
                     }
                 case .i3Ordered:
-                    let modeItem = viewModel.trayItems.first { $0.type == .mode }
-                    if let modeItem {
-                        itemView(for: modeItem)
-                        modeSeparator(with: .monospaced)
-                    }
-                    let orderedWorkspaces = viewModel.workspaces.filter { !$0.isEffectivelyEmpty || $0.isVisible }
+                    modeView
                     ForEach(orderedWorkspaces, id: \.name) { item in
                         let trayItem = TrayItem(
                             type: .workspace,
@@ -76,6 +71,11 @@ struct MenuBarLabel: View {
                         itemView(for: trayItem)
                             .opacity(item.isVisible ? 1 : 0.5)
                     }
+                case .minimal:
+                    modeView
+                    HStack(spacing: 2) {
+                        ForEach(orderedWorkspaces, id: \.name) { minimalItemView(for: $0) }
+                    }
             }
         }
     }
@@ -84,6 +84,31 @@ struct MenuBarLabel: View {
         Text(viewModel.trayText)
             .font(.system(.largeTitle, design: design))
             .foregroundStyle(finalColor)
+    }
+
+    private var orderedWorkspaces: [WorkspaceViewModel] {
+        viewModel.workspaces.filter { !$0.isEffectivelyEmpty || $0.isVisible }
+    }
+
+    @ViewBuilder
+    private var modeView: some View {
+        if let modeItem = viewModel.trayItems.first(where: { $0.type == .mode }) {
+            itemView(for: modeItem)
+            modeSeparator(with: .monospaced)
+        }
+    }
+
+    /// Looks like regular menu bar text. Only the focused workspace has a background
+    private func minimalItemView(for item: WorkspaceViewModel) -> some View {
+        Text(item.hasFullscreenWindows ? "[\(item.name)]" : item.name)
+            .font(.system(.largeTitle, weight: item.isFocused ? .semibold : .medium))
+            .foregroundStyle(finalColor.opacity(item.isVisible ? 1 : 0.55))
+            .padding(.horizontal, 9)
+            .frame(minWidth: 38, minHeight: 36, maxHeight: 36)
+            .background {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(finalColor.opacity(item.isFocused ? 0.18 : 0))
+            }
     }
 
     private var squares: some View {
