@@ -1,0 +1,51 @@
+= aerospace-assign-app-to-workspace(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-assign-app-to-workspace
+// tag::purpose[]
+:manpurpose: Keep all windows of the running app on the specified workspace
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace assign-app-to-workspace [-h|--help] --pid <pid> [--] <workspace>
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}
+
+The command moves the existing windows of the app to the workspace.
+Windows that the app opens later appear on the same workspace, no matter what workspace is focused.
+
+The assignment lasts until the process terminates, or until the app is assigned to another workspace.
+Other instances of the same app are not affected.
+
+The command is useful for scripts that launch apps in the background. Example:
+
+----
+open -n -a TextEdit
+aerospace assign-app-to-workspace --pid "$(pgrep -nx TextEdit)" agent
+----
+
+To assign all instances of the app, use `on-window-detected` callback instead.
+
+// =========================================================== Options
+include::util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+--pid <pid>:: Process ID of the app. The option is mandatory
+
+// =========================================================== Arguments
+include::util/conditional-arguments-header.adoc[]
+
+<workspace>:: The workspace to assign the app to
+
+// end::body[]
+
+// =========================================================== Footer
+include::util/man-footer.adoc[]

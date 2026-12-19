@@ -480,7 +480,7 @@ It also means that you can't switch to the workspace with `cmd + tab`
 * `workspace next|prev` and `workspace-back-and-forth` commands skip isolated workspaces
 
 As usual, when the isolated workspace is focused, windows of newly launched apps appear on it.
-To launch an app on the isolated workspace while a different workspace is focused, use <<on-window-detected-callback, on-window-detected callback>>.
+To launch an app on the isolated workspace while a different workspace is focused, use xref:commands.adoc#assign-app-to-workspace[assign-app-to-workspace] command, or <<on-window-detected-callback, on-window-detected callback>>.
 
 NOTE: macOS has only one mouse cursor and one keyboard focus.
 Scripts that simulate real mouse and keyboard input interfere with your work, even if their windows are on the isolated workspace.

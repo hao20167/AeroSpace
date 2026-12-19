@@ -8,7 +8,10 @@ aerospace -h;
 
 <subcommand> ::=
 
-    balance-sizes [--workspace <workspace>]
+    assign-app-to-workspace --pid <number> <workspace>
+    | assign-app-to-workspace <workspace> --pid <number>
+
+    | balance-sizes [--workspace <workspace>]
 
     | close [--quit-if-last-window|--window-id <window_id>]...
 
