@@ -5,6 +5,8 @@ final class TilingContainer: TreeNode, NonLeafTreeNodeObject { // todo consider 
     fileprivate var _orientation: Orientation
     private var _layout: Layout
     var lifeStatus: TilingContainerLifeStatus = .alive // todo tighten its visibility
+    /// See: layoutTiles
+    var isScaledBecauseOfTombstones: Bool = false
 
     var orientation: Orientation { _orientation }
     var layout: Layout {
@@ -19,6 +21,7 @@ final class TilingContainer: TreeNode, NonLeafTreeNodeObject { // todo consider 
         self._orientation = other.orientation
         self._layout = other.layout
         self.lifeStatus = other.lifeStatus
+        self.isScaledBecauseOfTombstones = other.isScaledBecauseOfTombstones
     }
 
     @MainActor

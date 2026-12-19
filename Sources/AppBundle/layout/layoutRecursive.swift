@@ -120,6 +120,18 @@ extension TilingContainer {
 
         let inhabitedChildren = inhabitedChildren
 
+        // Tombstones may come back to life. If only inhabited children absorbed the space of tombstones, then it would be
+        // impossible to restore the original sizes. That's why scale weights of all children, including tombstones
+        let hasTombstones = inhabitedChildren.count != children.count
+        let inhabitedWeight = CGFloat(inhabitedChildren.sumOfDouble { $0.getWeight(orientation) })
+        if (hasTombstones || isScaledBecauseOfTombstones) && inhabitedWeight > 0 {
+            let scale = (orientation == .h ? width : height) / inhabitedWeight
+            for child in children {
+                child.setWeight(orientation, child.getWeight(orientation) * scale)
+            }
+            isScaledBecauseOfTombstones = hasTombstones
+        }
+
         guard let delta = ((orientation == .h ? width : height) - CGFloat(inhabitedChildren.sumOfDouble { $0.getWeight(orientation) }))
             .div(inhabitedChildren.count) else { return }
 
