@@ -45,6 +45,9 @@ struct SerializedGloballyTrait: SuiteTrait, TestTrait, TestScoping {
 
 @MainActor
 func setUpWorkspacesForTests() {
+    unsafe testMonitorInfos = [mainMonitorInfo]
+    gcMonitors()
+
     config = defaultConfig
     configUrl = defaultConfigUrl
     config.enableNormalizationFlattenContainers = false // Make layout tests more predictable
@@ -73,6 +76,30 @@ func setUpWorkspacesForTests() {
     TestApp.shared.windows = []
 
     global_layoutForNextDetectedWindow = nil
+}
+
+private struct TestMonitorInfo: MonitorInfo {
+    let monitorAppKitNsScreenScreensId: Int
+    let name: String
+    let rect: Rect
+    let isMain: Bool
+    var visibleRect: Rect { rect }
+    var width: CGFloat { rect.width }
+    var height: CGFloat { rect.height }
+}
+
+@MainActor
+func setUpSecondaryMonitorForTests() -> MonitorInfo {
+    let main = mainMonitorInfo
+    let secondary = TestMonitorInfo(
+        monitorAppKitNsScreenScreensId: 2,
+        name: "Secondary Test Monitor",
+        rect: Rect(topLeftX: main.rect.maxX, topLeftY: 0, width: main.width, height: main.height),
+        isMain: false,
+    )
+    unsafe testMonitorInfos = [main, secondary]
+    gcMonitors()
+    return secondary
 }
 
 extension ParsedCmd {

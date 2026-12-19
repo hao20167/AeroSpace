@@ -93,6 +93,7 @@ private let testMonitorInfo = MonitorInfoImpl(
     visibleRect: testMonitorInfoRect,
     isMain: true,
 )
+nonisolated(unsafe) var testMonitorInfos: [MonitorInfo] = [testMonitorInfo]
 
 var mainMonitorInfo: MonitorInfo {
     if isUnitTest { return testMonitorInfo }
@@ -106,7 +107,7 @@ var mainMonitorInfo: MonitorInfo {
 
 var globalUnsortedMonitorInfos: [MonitorInfo] {
     isUnitTest
-        ? [testMonitorInfo]
+        ? unsafe testMonitorInfos
         : NSScreen.screens.enumerated().map { $0.element.toMonitorInfo(monitorAppKitNsScreenScreensId: $0.offset + 1) }
 }
 

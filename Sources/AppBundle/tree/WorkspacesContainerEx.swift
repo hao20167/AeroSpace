@@ -41,7 +41,7 @@ extension WorkspacesContainer {
 @MainActor private func getStubWorkspace(forPoint point: Point) -> Workspace {
     let container = point.monitorApproximation.toMonitorOrRearrangeMonitors().getWorkspacesContainerOrCreate()
     if let prev = container.prevVisibleWorkspaceName.map({ Workspace.get(byName: $0) }),
-       !prev.isHidden && !prev.isVisible && prev.workspaceMonitorInfo.rect.topLeftCorner == point && prev.forceAssignedMonitorInfo == nil
+       !prev.isHidden && !prev.isVisible && prev.workspaceMonitorInfo.rect.topLeftCorner == point && isValidAssignment(workspace: prev, point: point)
     {
         return prev
     }
