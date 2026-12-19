@@ -105,13 +105,14 @@ struct MenuBarLabel: View {
         viewModel.workspaces.filter { !$0.isEffectivelyEmpty && !$0.isVisible }
     }
 
-    /// Visible workspaces are badges. Other workspaces are small letters in two rows
+    /// Visible workspaces are badges. Other workspaces are small letters in two rows.
+    /// minWidth is the width of W, the widest letter. Otherwise, menu bar items on the left move when the focus changes
     private var compact: some View {
         HStack(spacing: 8) {
             ForEach(viewModel.trayItems, id: \.id) { compactBadge(for: $0) }
             if !invisibleWorkspaces.isEmpty {
                 let columns = (invisibleWorkspaces.count + 1) / 2
-                Grid(horizontalSpacing: 6, verticalSpacing: 0) {
+                Grid(horizontalSpacing: 2, verticalSpacing: 0) {
                     compactRow(invisibleWorkspaces.prefix(columns))
                     if invisibleWorkspaces.count > columns {
                         compactRow(invisibleWorkspaces.dropFirst(columns))
@@ -128,7 +129,7 @@ struct MenuBarLabel: View {
                 Text(item.hasFullscreenWindows ? "[\(item.name)]" : item.name)
                     .font(.system(size: 16))
                     .fixedSize()
-                    .frame(height: 18)
+                    .frame(minWidth: 16, minHeight: 18, maxHeight: 18)
             }
         }
     }
@@ -141,7 +142,7 @@ struct MenuBarLabel: View {
             .fixedSize()
             .padding(.bottom, 1) // Center capital letters
             .padding(.horizontal, 6)
-            .frame(minWidth: 32, minHeight: 28, maxHeight: 28)
+            .frame(minWidth: 34, minHeight: 28, maxHeight: 28)
         switch item.type {
             case .mode:
                 text.overlay { shape.strokeBorder(lineWidth: 2) }
