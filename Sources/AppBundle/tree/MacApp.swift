@@ -465,7 +465,10 @@ final class MacApp: AbstractApp {
     }
 
     private func destroy() async {
-        _ = await Task.startUnstructured { @MainActor [pid] in _ = MacApp.allAppsMap.removeValue(forKey: pid) }.result
+        _ = await Task.startUnstructured { @MainActor [pid] in
+            MacApp.allAppsMap.removeValue(forKey: pid)
+            appToWorkspaceAssignments.removeValue(forKey: pid)
+        }.result
         for (_, job) in setFrameJobs {
             job.cancel()
         }

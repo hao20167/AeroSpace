@@ -5,6 +5,13 @@ include::util/header.adoc[]
 
 Commands documentation is also available as manpages.
 
+== assign-app-to-workspace
+----
+include::aerospace-assign-app-to-workspace.adoc[tags=synopsis]
+----
+include::aerospace-assign-app-to-workspace.adoc[tags=purpose]
+include::aerospace-assign-app-to-workspace.adoc[tags=body]
+
 == balance-sizes
 ----
 include::aerospace-balance-sizes.adoc[tags=synopsis]
