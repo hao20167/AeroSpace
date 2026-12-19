@@ -14,7 +14,7 @@ import Common
         let popup = (node as! MacWindow)
         let windowLevel = try await popup.getWindowLevel(.cancellable)
         if try await popup.isWindowHeuristic(windowLevel, .cancellable) == .res(true) {
-            if case .res = try await popup.relayoutWindow(on: globalFocus.workspace, .cancellable) {
+            if case .res = try await popup.relayoutWindow(on: workspaceForNewWindow(of: popup.app), .cancellable) {
                 await runOnWindowDetected(ifConventional: popup)
             }
         }
@@ -46,7 +46,7 @@ import Common
                 }
             case .macos(let prevParentKind):
                 if !isMacosFullscreen && !isMacosMinimized && !isMacosWindowOfHiddenApp {
-                    try await exitMacOsNativeUnconventionalState(window: window, prevParentKind: prevParentKind, workspace: workspace, .cancellable)
+                    try await exitMacOsNativeUnconventionalState(window: window, prevParentKind: prevParentKind, workspace: window.nodeWorkspace ?? workspaceForNewWindow(of: window.app), .cancellable)
                 }
         }
     }

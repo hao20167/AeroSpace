@@ -110,6 +110,22 @@ extension Workspace {
 @MainActor var prevFocusedWorkspaceDate: Date = .distantPast
 @MainActor var prevFocusedWorkspace: Workspace? { _prevFocusedWorkspaceName.map { Workspace.get(byName: $0) } }
 
+/// Workspaces that aren't isolated, in the order they were focused
+@MainActor private var nonIsolatedWorkspacesHistory: (last: String?, beforeLast: String?) = (nil, nil)
+@MainActor private func recordNonIsolatedWorkspace(_ name: String) {
+    if config.isolatedWorkspaces.contains(name) || name == nonIsolatedWorkspacesHistory.last { return }
+    nonIsolatedWorkspacesHistory = (last: name, beforeLast: nonIsolatedWorkspacesHistory.last)
+}
+/// The same as prevFocusedWorkspace, but a visit to an isolated workspace doesn't count
+@MainActor var workspaceBackAndForthTarget: Workspace? {
+    let name: String? = switch true {
+        case globalFocus.workspace.isIsolated: nonIsolatedWorkspacesHistory.last
+        case prevFocusedWorkspace?.isIsolated == true: nonIsolatedWorkspacesHistory.beforeLast
+        default: _prevFocusedWorkspaceName
+    }
+    return name.map { Workspace.get(byName: $0) }
+}
+
 // Used by focus-back-and-forth
 @MainActor private var _prevFocus: FrozenFocus? = nil
 @MainActor var prevFocus: LiveFocus? { _prevFocus?.live.takeIf { $0 != globalFocus } }
@@ -131,6 +147,8 @@ extension Workspace {
     }
     if frozenFocus.workspaceName != _lastKnownFocus.workspaceName {
         _prevFocusedWorkspaceName = _lastKnownFocus.workspaceName
+        recordNonIsolatedWorkspace(_lastKnownFocus.workspaceName)
+        recordNonIsolatedWorkspace(frozenFocus.workspaceName)
         hasFocusedWorkspaceChanged = true
     }
     if frozenFocus.monitorId_oneBased != _lastKnownFocus.monitorId_oneBased {

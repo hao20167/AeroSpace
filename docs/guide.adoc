@@ -455,6 +455,36 @@ That means, that if AeroSpace crashes badly you will still be able to manually "
 If you want to minimize the visibility of hidden windows, it's recommended to place Dock in the bottom (and additionally turn automatic hiding on)
 ====
 
+[#isolated-workspaces]
+=== Isolated workspaces
+
+Isolated workspaces are for windows that must not interfere with your work.
+For example, windows that are opened and closed by scripts, UI tests, or AI agents.
+
+[source,toml]
+----
+isolated-workspaces = ['agent']
+
+[mode.main.binding]
+    alt-q = 'workspace agent'
+----
+
+Isolated workspaces differ from regular workspaces in the following ways:
+
+* Windows are never tiled.
+They keep their position and size, like in macOS without a window manager
+* When a window on an invisible isolated workspace gets the focus, AeroSpace doesn't switch to the workspace.
+The focus is returned to the previously focused window.
+It also means that you can't switch to the workspace with `cmd + tab`
+* If all windows of the app are on the isolated workspace then new windows of the app appear on the same workspace, no matter what workspace is focused
+* `workspace next|prev` and `workspace-back-and-forth` commands skip isolated workspaces
+
+As usual, when the isolated workspace is focused, windows of newly launched apps appear on it.
+To launch an app on the isolated workspace while a different workspace is focused, use <<on-window-detected-callback, on-window-detected callback>>.
+
+NOTE: macOS has only one mouse cursor and one keyboard focus.
+Scripts that simulate real mouse and keyboard input interfere with your work, even if their windows are on the isolated workspace.
+
 === Proper monitor arrangement
 
 Since AeroSpace needs a free space to hide windows in,

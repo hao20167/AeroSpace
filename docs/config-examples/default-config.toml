@@ -54,6 +54,11 @@ persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B",
                          "C", "D", "E", "F", "G", "I", "M", "N", "O", "P", "Q",
                          "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]
 
+# List of workspaces where windows are never tiled, and can't steal the focus while the workspace is invisible
+# See https://nikitabobko.github.io/AeroSpace/guide#isolated-workspaces
+# Fallback value (if you omit the key): isolated-workspaces = []
+isolated-workspaces = []
+
 # A callback that runs every time binding mode changes
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
 # See: https://nikitabobko.github.io/AeroSpace/commands#mode

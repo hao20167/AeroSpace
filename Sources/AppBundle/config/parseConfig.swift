@@ -147,7 +147,8 @@ private let configParser: [String: any ParserProtocol<Config>] = [
     "auto-reload-config": Parser(\.autoReloadConfig, parseBool),
     "automatically-unhide-macos-hidden-apps": Parser(\.automaticallyUnhideMacosHiddenApps, parseBool),
     "accordion-padding": Parser(\.accordionPadding, parseInt),
-    persistentWorkspacesKey: Parser(\.persistentWorkspaces, parsePersistentWorkspaces),
+    persistentWorkspacesKey: Parser(\.persistentWorkspaces, parseUniqueWorkspaceNames),
+    "isolated-workspaces": Parser(\.isolatedWorkspaces, parseUniqueWorkspaceNames),
     "exec-on-workspace-change": Parser(\.execOnWorkspaceChange, parseArrayOfStrings),
     "exec": Parser(\.execConfig, parseExecConfig),
 
@@ -399,7 +400,7 @@ private func skipParsing<T: Sendable>(_ value: T) -> @Sendable (_ raw: OrderedJs
     { _, _ in .success(value) }
 }
 
-private func parsePersistentWorkspaces(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<OrderedSet<String>> {
+private func parseUniqueWorkspaceNames(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<OrderedSet<String>> {
     parseArrayOfStrings(raw, backtrace)
         .flatMap { arr in
             let set = arr.toOrderedSet()

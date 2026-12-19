@@ -1,6 +1,11 @@
 extension Workspace {
     @MainActor func normalizeContainers() {
         let root = rootTilingContainer
+        if isIsolated {
+            for window in root.allLeafWindowsRecursive {
+                window.bindAsFloatingWindow(to: self)
+            }
+        }
         root.unbindEmptyAndFlattenContainersRecursive()
         // rootTilingContainer.deriveAxLifeStatusRecursive()
         if config.enableNormalizationOppositeOrientationForNestedContainers {

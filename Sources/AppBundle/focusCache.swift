@@ -10,8 +10,12 @@ import Common
         return
     }
     if nativeFocused?.windowId != lastKnownNativeFocusedWindowId {
-        _ = nativeFocused?.focusWindow()
         lastKnownNativeFocusedWindowId = nativeFocused?.windowId
+        if let workspace = nativeFocused?.nodeWorkspace, workspace.isIsolated && !workspace.isVisible {
+            globalFocus.windowOrNil?.nativeFocus() // Don't follow the focus. Give it back
+        } else {
+            _ = nativeFocused?.focusWindow()
+        }
     }
-    nativeFocused?.macAppUnsafe.lastFocusedNativeWindowOpaqueId = nativeFocused?.windowId
+    (nativeFocused?.app as? MacApp)?.lastFocusedNativeWindowOpaqueId = nativeFocused?.windowId
 }

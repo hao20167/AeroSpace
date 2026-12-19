@@ -51,6 +51,9 @@ extension Workspace {
         }
     }
 
+    /// Windows on isolated workspaces are never tiled, and they can't steal the focus while the workspace is invisible
+    @MainActor var isIsolated: Bool { config.isolatedWorkspaces.contains(name) }
+
     @MainActor var isVisible: Bool { (parent as? WorkspacesContainer)?.visibleWorkspaceNameOrStale == self.name }
 
     @MainActor var workspaceMonitorInfo: MonitorInfo { // todo revisit this API (rename)
