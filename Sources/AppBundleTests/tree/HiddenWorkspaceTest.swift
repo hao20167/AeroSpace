@@ -188,15 +188,31 @@ struct HiddenWorkspaceTest {
         #expect(!getStubWorkspace(for: mainMonitorInfo).isHidden)
     }
 
-    @Test func testMenuBar_skipsHidden() {
+    @Test func testMenuBar_showsReplacedWorkspace() {
+        func item(_ type: TrayItemType, _ name: String, isActive: Bool) -> TrayItem {
+            TrayItem(type: type, name: name, isActive: isActive, hasFullscreenWindows: false)
+        }
         updateTrayText()
         assertEquals(TrayMenuModel.shared.trayText, "a")
+        assertEquals(TrayMenuModel.shared.trayItems, [item(.workspace, "a", isActive: true)])
         #expect(!TrayMenuModel.shared.workspaces.contains { $0.name == "hidden" })
 
         assertTrue(hidden.focusWorkspace())
+        Workspace.garbageCollectUnusedWorkspaces() // "a" is empty
         updateTrayText()
-        assertEquals(TrayMenuModel.shared.trayText, "-")
-        assertEquals(TrayMenuModel.shared.trayItems, [])
+        assertEquals(TrayMenuModel.shared.trayText, "a")
+        assertEquals(TrayMenuModel.shared.trayItems, [item(.replacedWorkspace, "a", isActive: false)])
         #expect(!TrayMenuModel.shared.workspaces.contains { $0.name == "hidden" || $0.isFocused })
+        assertEquals(workspaceBackAndForthTarget?.name, "a")
+
+        let secondary = setUpSecondaryMonitorForTests()
+        config.workspaceToMonitorForceAssignment = ["b": [.secondary]]
+        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(Workspace.get(byName: "b").focusWorkspace())
+        assertTrue(secondary.setVisibleWorkspace(Workspace.get(byName: "hidden")))
+        assertTrue(Workspace.get(byName: "hidden").focusWorkspace())
+        updateTrayText()
+        assertEquals(TrayMenuModel.shared.trayItems, [item(.workspace, "a", isActive: false), item(.replacedWorkspace, "b", isActive: false)])
+        assertEquals(workspaceBackAndForthTarget?.name, "b")
     }
 }

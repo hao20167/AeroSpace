@@ -144,7 +144,7 @@ struct MenuBarLabel: View {
             .padding(.horizontal, 6)
             .frame(minWidth: 34, minHeight: 28, maxHeight: 28)
         switch item.type {
-            case .mode:
+            case .mode, .replacedWorkspace:
                 text.overlay { shape.strokeBorder(lineWidth: 2) }
                     .foregroundStyle(finalColor)
             case .workspace where item.name.containsEmoji(): // Emoji is not readable when it's cut out of the background

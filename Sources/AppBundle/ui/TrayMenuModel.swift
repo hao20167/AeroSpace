@@ -28,19 +28,18 @@ enum AxPermissionStatus: Equatable {
 
 @MainActor func updateTrayText() {
     let sortedMonitors = globalSortedMonitorInfos
-    let monitorsToShow = sortedMonitors.filter { !$0.visibleWorkspace.isHidden }
+    // Instead of a hidden workspace, show the workspace that workspace-back-and-forth returns to
+    let workspacesToShow = sortedMonitors.map { $0.visibleWorkspace.isHidden ? getStubWorkspace(for: $0) : $0.visibleWorkspace }
     let focus = globalFocus
     let modePrefix = activeMode?.takeIf { $0 != mainModeId }?.first.map { "(\($0.uppercased())) " } ?? ""
-    let visibleWorkspacesText = monitorsToShow
+    TrayMenuModel.shared.trayText = modePrefix + workspacesToShow
         .lazy
         .map {
-            let hasFullscreenWindows = $0.visibleWorkspace.allLeafWindowsRecursive.contains { $0.isFullscreen }
-            let visibleWorkspaceName = hasFullscreenWindows ? "[\($0.visibleWorkspace.name)]" : $0.visibleWorkspace.name
-            return ($0.visibleWorkspace == focus.workspace && sortedMonitors.count > 1 ? "*" : "") + visibleWorkspaceName
+            let hasFullscreenWindows = $0.allLeafWindowsRecursive.contains { $0.isFullscreen }
+            let workspaceName = hasFullscreenWindows ? "[\($0.name)]" : $0.name
+            return ($0 == focus.workspace && sortedMonitors.count > 1 ? "*" : "") + workspaceName
         }
         .joined(separator: " │ ")
-    // The menu bar item disappears if the text is empty
-    TrayMenuModel.shared.trayText = modePrefix + (visibleWorkspacesText.isEmpty ? "-" : visibleWorkspacesText)
     TrayMenuModel.shared.workspaces = Workspace.all.filter { !$0.isHidden }.map {
         let apps = $0.allLeafWindowsRecursive.map { $0.app.name?.takeIf { !$0.isEmpty } }.filterNotNil().toSet()
         let dash = " - "
@@ -55,16 +54,16 @@ enum AxPermissionStatus: Equatable {
             suffix: suffix,
             isFocused: focus.workspace == $0,
             isEffectivelyEmpty: $0.isEffectivelyEmpty,
-            isVisible: $0.isVisible,
+            isVisible: workspacesToShow.contains($0),
             hasFullscreenWindows: hasFullscreenWindows,
         )
     }
-    var items = monitorsToShow.map {
-        let hasFullscreenWindows = $0.visibleWorkspace.allLeafWindowsRecursive.contains { $0.isFullscreen }
+    var items = workspacesToShow.map {
+        let hasFullscreenWindows = $0.allLeafWindowsRecursive.contains { $0.isFullscreen }
         return TrayItem(
-            type: .workspace,
-            name: $0.visibleWorkspace.name,
-            isActive: $0.visibleWorkspace == focus.workspace,
+            type: $0.isVisible ? .workspace : .replacedWorkspace,
+            name: $0.name,
+            isActive: $0 == focus.workspace,
             hasFullscreenWindows: hasFullscreenWindows,
         )
     }
@@ -89,6 +88,8 @@ struct WorkspaceViewModel: Hashable {
 enum TrayItemType: String, Hashable {
     case mode
     case workspace
+    /// The workspace that a hidden workspace has replaced on the monitor
+    case replacedWorkspace
 }
 
 private let validLetters = "A" ... "Z"
@@ -109,7 +110,7 @@ struct TrayItem: Hashable, Identifiable {
         return switch type {
             case .mode: "\(lowercasedName).circle"
             case .workspace where isActive: "\(lowercasedName).square.fill"
-            case .workspace: "\(lowercasedName).square"
+            case .workspace, .replacedWorkspace: "\(lowercasedName).square"
         }
     }
     var id: String {

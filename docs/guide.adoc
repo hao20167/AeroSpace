@@ -481,7 +481,8 @@ It also means that you can't switch to the hidden workspace with `cmd + tab`
 * If all windows of the app are on the hidden workspace then new windows of the app appear on the same workspace, no matter what workspace is focused
 * `workspace next|prev` and `workspace-back-and-forth` commands skip hidden workspaces.
 When the hidden workspace is focused, `workspace-back-and-forth` returns to the workspace that was visible on the same monitor before
-* The menu bar doesn't show hidden workspaces
+* The menu bar doesn't show hidden workspaces.
+Instead, it shows the workspace that `workspace-back-and-forth` returns to
 
 As usual, when the hidden workspace is focused, windows of newly launched apps appear on it.
 To launch an app on the hidden workspace while a different workspace is focused, use xref:commands.adoc#assign-app-to-workspace[assign-app-to-workspace] command, or <<on-window-detected-callback, on-window-detected callback>>.
