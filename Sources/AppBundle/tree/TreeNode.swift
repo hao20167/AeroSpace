@@ -164,6 +164,8 @@ struct BindingData {
     let parent: NonLeafTreeNodeObject
     let adaptiveWeight: CGFloat
     let index: Int
+    /// See: Window.floatsOnlyOnHiddenWorkspace
+    var floatsOnlyOnHiddenWorkspace: Bool = false
 }
 
 final class NilTreeNode: TreeNode, NonLeafTreeNodeObject {

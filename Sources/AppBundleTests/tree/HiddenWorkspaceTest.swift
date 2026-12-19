@@ -35,6 +35,48 @@ struct HiddenWorkspaceTest {
         assertTrue(hidden.rootTilingContainer.isEffectivelyEmpty)
     }
 
+    @Test func testLeaveHiddenWorkspace_tilingWindowTilesAgain() async {
+        let window = TestWindow.new(id: 1, parent: user.rootTilingContainer)
+        assertTrue(window.focusWindow())
+        await parseCommand("move-node-to-workspace --focus-follows-window hidden").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(hidden.floatingWindows, [window])
+        await parseCommand("move-node-to-workspace a").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(Workspace.get(byName: "a").rootTilingContainer.children, [window])
+    }
+
+    @Test func testLeaveHiddenWorkspace_floatingWindowFloats() async {
+        let window = TestWindow.new(id: 1, parent: user.floatingWindowsContainer)
+        assertTrue(window.focusWindow())
+        await parseCommand("move-node-to-workspace --focus-follows-window hidden").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        await parseCommand("move-node-to-workspace a").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(Workspace.get(byName: "a").floatingWindows, [window])
+    }
+
+    @Test func testLeaveHiddenWorkspace_newWindow() async throws {
+        let window = TestWindow.new(id: 1, parent: user.rootTilingContainer)
+        _ = try await window.relayoutWindow(on: hidden, .nonCancellable, forceTile: true)
+        assertEquals(hidden.floatingWindows, [window])
+        assertTrue(window.focusWindow())
+        await parseCommand("move-node-to-workspace a").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(Workspace.get(byName: "a").rootTilingContainer.children, [window])
+
+        // on-window-detected callbacks may request floating layout explicitly
+        _ = try await window.relayoutWindow(on: hidden, .nonCancellable, forceTile: true)
+        assertTrue(window.focusWindow())
+        await parseCommand("layout floating").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        await parseCommand("move-node-to-workspace a").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(Workspace.get(byName: "a").floatingWindows, [window])
+    }
+
+    @Test func testLeaveHiddenWorkspace_normalizedWindowTilesAgain() async {
+        let window = TestWindow.new(id: 1, parent: hidden.rootTilingContainer)
+        hidden.normalizeContainers()
+        assertEquals(hidden.floatingWindows, [window])
+        assertTrue(window.focusWindow())
+        await parseCommand("move-node-to-workspace a").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(Workspace.get(byName: "a").rootTilingContainer.children, [window])
+    }
+
     @Test func testNormalization_floatsTilingWindows() {
         let window1 = TestWindow.new(id: 1, parent: hidden.rootTilingContainer)
         let nested = TilingContainer.newVTiles(parent: hidden.rootTilingContainer, adaptiveWeight: 1)

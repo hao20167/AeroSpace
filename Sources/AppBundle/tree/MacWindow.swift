@@ -39,6 +39,7 @@ final class MacWindow: Window {
         // atomic synchronous section
         if let existing = allWindowsMap[windowId] { return existing }
         let window = MacWindow(windowId, macApp, lastFloatingSize: rect?.size, parent: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
+        window.floatsOnlyOnHiddenWorkspace = data.floatsOnlyOnHiddenWorkspace
         allWindowsMap[windowId] = window
 
         try await debugWindowsIfRecording(window, .cancellable)
@@ -225,6 +226,7 @@ extension Window {
             : try await unbindAndGetBindingDataForNewWindow(self.asMacWindow().windowId, self.asMacWindow().macApp, workspace, window: self, cm)
         guard let data = data.valueOrNilIfTimeout else { return .timeout }
         bind(to: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
+        floatsOnlyOnHiddenWorkspace = data.floatsOnlyOnHiddenWorkspace
         return .res(())
     }
 }
@@ -247,7 +249,12 @@ private func unbindAndGetBindingDataForNewWindow(_ windowId: OpaqueWindowId, _ m
 private func unbindAndGetBindingDataForNewTilingWindow(_ workspace: Workspace, window: Window?) -> BindingData {
     window?.unbindFromParent() // It's important to unbind to get correct data from below
     if workspace.isHidden {
-        return BindingData(parent: workspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
+        return BindingData(
+            parent: workspace.floatingWindowsContainer,
+            adaptiveWeight: WEIGHT_AUTO,
+            index: INDEX_BIND_LAST,
+            floatsOnlyOnHiddenWorkspace: true,
+        )
     }
     if let (tilingParent, index) = workspace.mostRecentWindowRecursive?.nearestAliveTilingParent() {
         return BindingData(parent: tilingParent, adaptiveWeight: WEIGHT_AUTO, index: index + 1)

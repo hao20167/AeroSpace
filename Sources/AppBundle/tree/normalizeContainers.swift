@@ -4,6 +4,7 @@ extension Workspace {
         if isHidden {
             for window in root.allLeafWindowsRecursive {
                 window.bindAsFloatingWindow(to: self)
+                window.floatsOnlyOnHiddenWorkspace = true
             }
         }
         root.unbindEmptyAndFlattenContainersRecursive()

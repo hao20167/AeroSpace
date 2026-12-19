@@ -40,6 +40,7 @@ struct LayoutCommand: Command {
 
         let targetDescription = args.toggleBetween.val.first(where: { !node.matchesDescription($0) })
             ?? args.toggleBetween.val.first.orDie()
+        if targetDescription == .floating { target.windowOrNil?.floatsOnlyOnHiddenWorkspace = false }
         if node.matchesDescription(targetDescription) {
             switch args.failIfNoop {
                 case true: return .fail

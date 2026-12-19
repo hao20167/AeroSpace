@@ -8,6 +8,9 @@ open class Window: TreeNode, Hashable {
     var isFullscreen: Bool = false
     var noOuterGapsInFullscreen: Bool = false
     var layoutReason: LayoutReason = .standard
+    /// Windows can't be tiled on hidden workspaces. Tile the window as soon as it leaves the hidden workspace.
+    /// The value doesn't matter when the window is on a regular workspace
+    var floatsOnlyOnHiddenWorkspace: Bool = false
     var lifeStatus: WindowLifeStatus = .alive
 
     @MainActor

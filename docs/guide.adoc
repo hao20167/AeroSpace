@@ -472,7 +472,8 @@ hidden-workspaces = ['hidden']
 Hidden workspaces differ from regular workspaces in the following ways:
 
 * Windows are never tiled.
-They keep their position and size, like in macOS without a window manager
+They keep their position and size, like in macOS without a window manager.
+When you move a window to a regular workspace, it's tiled again, unless it was floating before
 * When a window on the hidden workspace gets the focus while a different workspace is focused, AeroSpace doesn't switch to the hidden workspace.
 The focus is returned to the previously focused window.
 It also means that you can't switch to the hidden workspace with `cmd + tab`
