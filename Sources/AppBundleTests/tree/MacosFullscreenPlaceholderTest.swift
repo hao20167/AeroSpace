@@ -112,6 +112,23 @@ struct MacosFullscreenPlaceholderTest {
         assertEquals(Workspace.get(byName: "b").rootTilingContainer.layoutDescription, .h_tiles([.window(2)]))
     }
 
+    @Test func testFrozenWorkspace() async throws {
+        let workspace = Workspace.get(byName: name)
+        workspace.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TestWindow.new(id: 2, parent: $0)
+            TestWindow.new(id: 3, parent: $0)
+        }
+        try await setMacosFullscreen(workspace.allLeafWindowsRecursive[1], true, workspace)
+        let ids = FrozenWorkspace(workspace).rootTilingNode.children.map { child -> OpaqueWindowId? in
+            switch child {
+                case .window(let window): window.id
+                case .container: nil
+            }
+        }
+        assertEquals(ids, [1, 2, 3])
+    }
+
     @Test func testFloatingWindow() async throws {
         let workspace = Workspace.get(byName: name)
         let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer)

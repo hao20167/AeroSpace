@@ -117,6 +117,7 @@ private func restoreTreeRecursive(frozenContainer: FrozenContainer, parent: NonL
                 // Stop the loop if can't find the window, because otherwise all the subsequent windows will have incorrect index
                 guard let window = MacWindow.get(byId: w.id) else { return false }
                 window.bind(to: container, adaptiveWeight: w.weight, index: index)
+                window.layoutReason = .standard // If the window is still in fullscreen, normalizeLayoutReason will detach it again
             case .container(let c):
                 // There is no reason to continue
                 if !restoreTreeRecursive(frozenContainer: c, parent: container, index: index) { return false }
