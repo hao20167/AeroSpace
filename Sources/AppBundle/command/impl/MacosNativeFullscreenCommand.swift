@@ -34,26 +34,21 @@ struct MacosNativeFullscreenCommand: Command {
             return .fail(io.err(windowIsntPartOfTree(window)))
         }
         if newState { // Enter fullscreen
-            window.bind(to: workspace.macOsNativeFullscreenWindowsContainer, adaptiveWeight: 1, index: INDEX_BIND_LAST)
+            window.bindAsMacosFullscreenWindow(to: workspace)
         } else { // Exit fullscreen
-            switch window.layoutReason {
-                case .macos(let prevParentKind):
-                    do {
-                        try await exitMacOsNativeUnconventionalState(
-                            window: window,
-                            prevParentKind: prevParentKind,
-                            workspace: workspace,
-                            .nonCancellable,
-                        )
-                    } catch {
-                        return .fail(io.err(bugPrompt()))
-                    }
-                default:
-                    do {
-                        _ = try await window.relayoutWindow(on: workspace, .nonCancellable)
-                    } catch {
-                        return .fail(io.err(bugPrompt()))
-                    }
+            let prevParentKind: WindowParentCases.Kind = switch window.layoutReason {
+                case .macos(let prevParentKind): prevParentKind
+                case .standard: .macosFullscreenWindowsContainer
+            }
+            do {
+                try await exitMacOsNativeUnconventionalState(
+                    window: window,
+                    prevParentKind: prevParentKind,
+                    workspace: workspace,
+                    .nonCancellable,
+                )
+            } catch {
+                return .fail(io.err(bugPrompt()))
             }
         }
         return .succ

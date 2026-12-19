@@ -17,7 +17,12 @@ struct FrozenContainer: Sendable {
         children = container.children.map {
             switch $0.nodeCases {
                 case .window(let w): .window(FrozenWindow(w))
-                case .tilingContainer(let c): .container(FrozenContainer(c))
+                case .tilingContainer(let c):
+                    if c.isActualMacosFullscreenPlaceholder, let owner = c.macosFullscreenPlaceholderOwner {
+                        .window(FrozenWindow(id: owner.windowId, weight: getWeightOrNil(c) ?? 1))
+                    } else {
+                        .container(FrozenContainer(c))
+                    }
                 case .workspace,
                      .monitor,
                      .workspacesContainer,
@@ -39,10 +44,11 @@ struct FrozenContainer: Sendable {
 struct FrozenWindow: Sendable {
     let id: OpaqueWindowId
     let weight: CGFloat
+}
 
+extension FrozenWindow {
     @MainActor init(_ window: Window) {
-        id = window.windowId
-        weight = getWeightOrNil(window) ?? 1
+        self.init(id: window.windowId, weight: getWeightOrNil(window) ?? 1)
     }
 }
 
