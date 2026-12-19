@@ -74,6 +74,9 @@ struct LayoutCommand: Command {
                     case .floatingWindowsContainer(let container):
                         window.lastFloatingSize = (try? await window.getAxSize(.nonCancellable)) ?? window.lastFloatingSize
                         guard let workspace = container.nodeWorkspace else { return .fail(io.err(bugPrompt())) }
+                        if workspace.isHidden {
+                            return .fail(io.err("Can't tile windows on workspace '\(workspace.name)'. It's listed in hidden-workspaces"))
+                        }
                         do {
                             _ = try await window.relayoutWindow(on: workspace, .nonCancellable, forceTile: true)
                         } catch {

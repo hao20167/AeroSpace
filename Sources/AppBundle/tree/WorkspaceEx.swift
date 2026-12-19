@@ -51,6 +51,10 @@ extension Workspace {
         }
     }
 
+    /// Not the opposite of isVisible. See hidden-workspaces config option.
+    /// Windows on hidden workspaces are never tiled, and they can't steal the focus while the workspace is invisible
+    @MainActor var isHidden: Bool { config.hiddenWorkspaces.contains(name) }
+
     @MainActor var isVisible: Bool { (parent as? WorkspacesContainer)?.visibleWorkspaceNameOrStale == self.name }
 
     @MainActor var workspaceMonitorInfo: MonitorInfo { // todo revisit this API (rename)

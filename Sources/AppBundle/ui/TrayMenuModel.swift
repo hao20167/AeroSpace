@@ -28,9 +28,10 @@ enum AxPermissionStatus: Equatable {
 
 @MainActor func updateTrayText() {
     let sortedMonitors = globalSortedMonitorInfos
+    let monitorsToShow = sortedMonitors.filter { !$0.visibleWorkspace.isHidden }
     let focus = globalFocus
-    TrayMenuModel.shared.trayText = (activeMode?.takeIf { $0 != mainModeId }?.first.map { "(\($0.uppercased())) " } ?? "") +
-        sortedMonitors
+    let modePrefix = activeMode?.takeIf { $0 != mainModeId }?.first.map { "(\($0.uppercased())) " } ?? ""
+    let visibleWorkspacesText = monitorsToShow
         .lazy
         .map {
             let hasFullscreenWindows = $0.visibleWorkspace.allLeafWindowsRecursive.contains { $0.isFullscreen }
@@ -38,7 +39,9 @@ enum AxPermissionStatus: Equatable {
             return ($0.visibleWorkspace == focus.workspace && sortedMonitors.count > 1 ? "*" : "") + visibleWorkspaceName
         }
         .joined(separator: " │ ")
-    TrayMenuModel.shared.workspaces = Workspace.all.map {
+    // The menu bar item disappears if the text is empty
+    TrayMenuModel.shared.trayText = modePrefix + (visibleWorkspacesText.isEmpty ? "-" : visibleWorkspacesText)
+    TrayMenuModel.shared.workspaces = Workspace.all.filter { !$0.isHidden }.map {
         let apps = $0.allLeafWindowsRecursive.map { $0.app.name?.takeIf { !$0.isEmpty } }.filterNotNil().toSet()
         let dash = " - "
         let suffix = switch true {
@@ -56,7 +59,7 @@ enum AxPermissionStatus: Equatable {
             hasFullscreenWindows: hasFullscreenWindows,
         )
     }
-    var items = sortedMonitors.map {
+    var items = monitorsToShow.map {
         let hasFullscreenWindows = $0.visibleWorkspace.allLeafWindowsRecursive.contains { $0.isFullscreen }
         return TrayItem(
             type: .workspace,
