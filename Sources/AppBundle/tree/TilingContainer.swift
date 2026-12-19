@@ -7,6 +7,8 @@ final class TilingContainer: TreeNode, NonLeafTreeNodeObject { // todo consider 
     var lifeStatus: TilingContainerLifeStatus = .alive // todo tighten its visibility
     /// See: layoutTiles
     var isScaledBecauseOfTombstones: Bool = false
+    /// See: macosFullscreenPlaceholder.swift
+    fileprivate(set) weak var macosFullscreenPlaceholderOwner: Window? = nil
 
     var orientation: Orientation { _orientation }
     var layout: Layout {
@@ -39,6 +41,15 @@ final class TilingContainer: TreeNode, NonLeafTreeNodeObject { // todo consider 
     @MainActor
     static func newVTiles(parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) -> TilingContainer {
         TilingContainer(parent: parent, adaptiveWeight: adaptiveWeight, .v, .tiles, index: index)
+    }
+
+    /// Returns unbound container
+    @MainActor
+    static func newMacosFullscreenPlaceholder(owner: Window) -> TilingContainer {
+        let result = TilingContainer(parent: NilTreeNode.instance, adaptiveWeight: WEIGHT_DOESNT_MATTER, .h, .tiles, index: INDEX_BIND_LAST)
+        result.lifeStatus = .deadOrInvisible
+        result.macosFullscreenPlaceholderOwner = owner
+        return result
     }
 }
 
