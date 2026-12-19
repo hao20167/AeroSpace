@@ -120,12 +120,23 @@ extension TilingContainer {
 
         let inhabitedChildren = inhabitedChildren
 
-        guard let delta = ((orientation == .h ? width : height) - CGFloat(inhabitedChildren.sumOfDouble { $0.getWeight(orientation) }))
-            .div(inhabitedChildren.count) else { return }
+        if inhabitedChildren.isEmpty { return }
+
+        let size = orientation == .h ? width : height
+        let totalWeight = CGFloat(inhabitedChildren.sumOfDouble { $0.getWeight(orientation) })
+        if inhabitedChildren.allSatisfy({ $0.getWeight(orientation) > 0 }) {
+            // Scale tombstones as well. Once they come back to life, everyone gets their original size back
+            for child in children {
+                child.setWeight(orientation, child.getWeight(orientation) * size / totalWeight)
+            }
+        } else { // resize command may produce negative weights. It's impossible to scale them
+            for child in inhabitedChildren {
+                child.setWeight(orientation, child.getWeight(orientation) + (size - totalWeight) / CGFloat(inhabitedChildren.count))
+            }
+        }
 
         let lastIndex = inhabitedChildren.indices.last
         for (i, child) in inhabitedChildren.enumerated() {
-            child.setWeight(orientation, child.getWeight(orientation) + delta)
             let rawGap = context.resolvedGaps.inner.get(orientation).toDouble()
             // Gaps. Consider 4 cases:
             // 1. Multiple children. Layout first child
