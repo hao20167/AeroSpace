@@ -44,11 +44,16 @@ struct FrozenContainer: Sendable {
 struct FrozenWindow: Sendable {
     let id: OpaqueWindowId
     let weight: CGFloat
+    var floatsOnlyOnHiddenWorkspace: Bool = false
 }
 
 extension FrozenWindow {
     @MainActor init(_ window: Window) {
-        self.init(id: window.windowId, weight: getWeightOrNil(window) ?? 1)
+        self.init(
+            id: window.windowId,
+            weight: getWeightOrNil(window) ?? 1,
+            floatsOnlyOnHiddenWorkspace: window.floatsOnlyOnHiddenWorkspace,
+        )
     }
 }
 

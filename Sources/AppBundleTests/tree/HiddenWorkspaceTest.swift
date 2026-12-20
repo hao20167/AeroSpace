@@ -77,6 +77,28 @@ struct HiddenWorkspaceTest {
         assertEquals(Workspace.get(byName: "a").rootTilingContainer.children, [window])
     }
 
+    @Test func testLeaveHiddenWorkspace_afterLockScreen() async throws {
+        resetClosedWindowsCache()
+        defer { resetClosedWindowsCache() }
+        TestWindow.new(id: 1, parent: hidden.rootTilingContainer)
+        hidden.normalizeContainers()
+        TestWindow.new(id: 2, parent: hidden.floatingWindowsContainer)
+
+        cacheClosedWindowIfNeeded()
+        hidden.floatingWindows.forEach { $0.unbindFromParent() }
+        let tiling = TestWindow.new(id: 1, parent: user.rootTilingContainer)
+        let floating = TestWindow.new(id: 2, parent: user.rootTilingContainer)
+        assertTrue(try await restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: floating))
+        assertEquals(hidden.floatingWindows, [tiling, floating])
+
+        for window in [tiling, floating] {
+            assertTrue(window.focusWindow())
+            await parseCommand("move-node-to-workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        }
+        assertEquals(Workspace.get(byName: "b").rootTilingContainer.children, [tiling])
+        assertEquals(Workspace.get(byName: "b").floatingWindows, [floating])
+    }
+
     @Test func testNormalization_floatsTilingWindows() {
         let window1 = TestWindow.new(id: 1, parent: hidden.rootTilingContainer)
         let nested = TilingContainer.newVTiles(parent: hidden.rootTilingContainer, adaptiveWeight: 1)

@@ -72,11 +72,11 @@ struct FrozenWorkspace: Sendable {
             _ = topLeftCornerToMonitorInfo[monitor.topLeftCorner]?
                 .singleOrNil()?
                 .bindWorkspace(workspace)
-            for frozenWindow in frozenWorkspace.floatingWindows {
-                MacWindow.get(byId: frozenWindow.id)?.bindAsFloatingWindow(to: workspace)
-            }
-            for frozenWindow in frozenWorkspace.macosUnconventionalWindows { // Will get fixed by normalizations
-                MacWindow.get(byId: frozenWindow.id)?.bindAsFloatingWindow(to: workspace)
+            // macosUnconventionalWindows will get fixed by normalizations
+            for frozenWindow in frozenWorkspace.floatingWindows + frozenWorkspace.macosUnconventionalWindows {
+                guard let window = Window.get(byId: frozenWindow.id) else { continue }
+                window.bindAsFloatingWindow(to: workspace)
+                window.floatsOnlyOnHiddenWorkspace = frozenWindow.floatsOnlyOnHiddenWorkspace
             }
             let prevRoot = workspace.rootTilingContainer // Save prevRoot into a variable to avoid it being garbage collected earlier than needed
             let potentialOrphans = prevRoot.allLeafWindowsRecursive
@@ -85,7 +85,7 @@ struct FrozenWorkspace: Sendable {
             for window in (potentialOrphans - workspace.rootTilingContainer.allLeafWindowsRecursive) {
                 _ = try await window.relayoutWindow(on: workspace, .cancellable, forceTile: true)
             }
-            if let mostRecentWindow = frozenWorkspace.mostRecentWindowId.flatMap({ MacWindow.get(byId: $0) }),
+            if let mostRecentWindow = frozenWorkspace.mostRecentWindowId.flatMap({ Window.get(byId: $0) }),
                mostRecentWindow.nodeWorkspace == workspace
             {
                 mostRecentWindow.markAsMostRecentChild()
@@ -119,7 +119,7 @@ private func restoreTreeRecursive(frozenContainer: FrozenContainer, parent: NonL
         switch child {
             case .window(let w):
                 // Stop the loop if can't find the window, because otherwise all the subsequent windows will have incorrect index
-                guard let window = MacWindow.get(byId: w.id) else { return false }
+                guard let window = Window.get(byId: w.id) else { return false }
                 window.bind(to: container, adaptiveWeight: w.weight, index: index)
                 window.layoutReason = .standard // If the window is still in fullscreen, normalizeLayoutReason will detach it again
             case .container(let c):
