@@ -57,6 +57,7 @@ func setUpWorkspacesForTests() {
     // Don't create any bindings and workspaces for tests
     config.modes = [mainModeId: Mode(bindings: [:])]
     config.persistentWorkspaces = []
+    config.onFocusedMonitorChanged = .empty // The default callback moves the real mouse cursor
 
     for workspace in Workspace.all {
         for child in workspace.children {

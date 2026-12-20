@@ -230,7 +230,6 @@ struct HiddenWorkspaceTest {
     @Test func testBackAndForth_hiddenWorkspaceGivesMonitorBack() async {
         let secondary = setUpSecondaryMonitorForTests()
         config.workspaceToMonitorForceAssignment = ["a": [.main], "b": [.secondary]]
-        config.onFocusedMonitorChanged = .empty
         func run(_ command: String) async -> [String] {
             await parseCommand(command).cmdOrDie.run(.defaultEnv, .emptyStdin)
             await refreshModel_nonCancellable()
