@@ -6,6 +6,10 @@ extension Workspace {
                 window.bindAsFloatingWindow(to: self)
                 window.floatsOnlyOnHiddenWorkspace = true
             }
+        } else {
+            for window in allLeafWindowsRecursive where window.floatsOnlyOnHiddenWorkspace && window.isFloating {
+                window.bind(to: root, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
+            }
         }
         root.unbindEmptyAndFlattenContainersRecursive()
         // rootTilingContainer.deriveAxLifeStatusRecursive()

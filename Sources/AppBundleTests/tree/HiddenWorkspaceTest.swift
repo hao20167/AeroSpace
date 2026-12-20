@@ -77,6 +77,53 @@ struct HiddenWorkspaceTest {
         assertEquals(Workspace.get(byName: "a").rootTilingContainer.children, [window])
     }
 
+    @Test func testLeaveHiddenWorkspace_mouse() async throws {
+        let secondary = setUpSecondaryMonitorForTests()
+        let target = Workspace.get(byName: "b")
+        assertTrue(secondary.setVisibleWorkspace(target))
+        assertTrue(hidden.focusWorkspace())
+        let tiling = TestWindow.new(id: 1, parent: hidden.rootTilingContainer, rect: secondary.rect)
+        hidden.normalizeContainers()
+        let floating = TestWindow.new(id: 2, parent: hidden.floatingWindowsContainer, rect: secondary.rect)
+        assertEquals(hidden.floatingWindows, [tiling, floating])
+
+        try await moveWithMouse(tiling)
+        try await moveWithMouse(floating)
+        await refreshModel_nonCancellable()
+        assertEquals(target.rootTilingContainer.children, [tiling])
+        assertEquals(target.floatingWindows, [floating])
+    }
+
+    @Test func testLeaveHiddenWorkspace_minimized() async throws {
+        config.automaticallyUnhideMacosHiddenApps = true // TestWindow doesn't have macApp
+        let tiling = TestWindow.new(id: 1, parent: hidden.rootTilingContainer)
+        hidden.normalizeContainers()
+        let floating = TestWindow.new(id: 2, parent: hidden.floatingWindowsContainer)
+        for window in [tiling, floating] {
+            window.layoutReason = .macos(prevParentKind: .floatingWindowsContainer)
+            window.bind(to: macosMinimizedWindowsContainer, adaptiveWeight: 1, index: INDEX_BIND_LAST)
+        }
+
+        try await normalizeLayoutReason() // Minimized windows are restored on the focused workspace
+        await refreshModel_nonCancellable()
+        assertEquals(user.rootTilingContainer.children, [tiling])
+        assertEquals(user.floatingWindows, [floating])
+    }
+
+    @Test func testLeaveHiddenWorkspace_nativeFullscreen() async throws {
+        config.automaticallyUnhideMacosHiddenApps = true // TestWindow doesn't have macApp
+        let window = TestWindow.new(id: 1, parent: hidden.rootTilingContainer)
+        hidden.normalizeContainers()
+        assertTrue(window.focusWindow())
+        window.isMacosFullscreenForTest = true
+        try await normalizeLayoutReason()
+        await parseCommand("move-node-to-workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        window.isMacosFullscreenForTest = false
+        try await normalizeLayoutReason()
+        await refreshModel_nonCancellable()
+        assertEquals(Workspace.get(byName: "b").rootTilingContainer.children, [window])
+    }
+
     @Test func testLeaveHiddenWorkspace_afterLockScreen() async throws {
         resetClosedWindowsCache()
         defer { resetClosedWindowsCache() }

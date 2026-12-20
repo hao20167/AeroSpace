@@ -28,7 +28,7 @@ func movedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutableR
 }
 
 @MainActor
-private func moveWithMouse(_ window: Window) async throws { // todo cover with tests
+func moveWithMouse(_ window: Window) async throws { // todo cover tiling windows with tests
     resetClosedWindowsCache()
     switch window.windowParentCases {
         case .floatingWindowsContainer:
@@ -47,6 +47,10 @@ private func moveFloatingWindow(_ window: Window) async throws {
     guard let parent = window.parent else { return }
     if targetWorkspace != parent {
         window.bindAsFloatingWindow(to: targetWorkspace)
+        if window.floatsOnlyOnHiddenWorkspace && !targetWorkspace.isHidden && isLeftMouseButtonDown {
+            // normalizeContainers is going to tile the window. Don't pull it from under the mouse
+            currentlyManipulatedWithMouseWindowId = window.windowId
+        }
     }
 }
 

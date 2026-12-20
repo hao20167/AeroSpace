@@ -37,8 +37,8 @@ func moveWindowToWorkspace(_ window: Window, _ targetWorkspace: Workspace, _ io:
                 .succ(io.err("Window '\(window.windowId)' already belongs to workspace '\(targetWorkspace.name)'. Tip: use --fail-if-noop to exit with non-zero code"))
         }
     }
-    let isFloating = window.isFloating && !(window.nodeWorkspace?.isHidden == true && window.floatsOnlyOnHiddenWorkspace)
-    window.floatsOnlyOnHiddenWorkspace = !isFloating
+    let isFloating = window.isFloating && !window.floatsOnlyOnHiddenWorkspace
+    if targetWorkspace.isHidden && window.parent is TilingContainer { window.floatsOnlyOnHiddenWorkspace = true }
     let targetContainer: NonLeafTreeNodeObject = isFloating || targetWorkspace.isHidden
         ? targetWorkspace.floatingWindowsContainer
         : targetWorkspace.rootTilingContainer
